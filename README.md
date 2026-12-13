@@ -10,6 +10,13 @@ PWA gratis yang menumpuk foto referensi transparan di atas live kamera HP, agar 
 | F8–F12 (v1.1) | Ganti kamera depan/belakang, mode sketsa + invert, grid rule of thirds, kunci overlay, flip | ✅ |
 | F13–F15 (nanti) | Ingat sesi terakhir (IndexedDB), layar tetap menyala (Wake Lock), zoom kamera & senter | ✅ (otomatis disembunyikan jika HP tidak mendukung) |
 
+Tambahan di luar PRD:
+
+- **Pengaturan kamera** (ikon slider di kanan atas): timer 3/5/10 detik, rasio foto (penuh, 4:3, 16:9, 1:1), resolusi (720p/1080p/4K/Maks), frame rate (30/60/Maks), kualitas foto (JPEG 92%, JPEG 100%, PNG), mirror hasil kamera depan, suara jepret, dan grid. Resolusi dan FPS yang benar-benar aktif ditampilkan di sana.
+- **Eksposur (EV)** muncul di panel jika HP mendukung (umumnya Chrome Android).
+- **Panel kontrol bisa ditutup/dibuka** lewat tombol panah di atas panel.
+- Kamera depan: secara default hasil foto **sama seperti di layar** (ter-mirror). Matikan “Mirror hasil kamera depan” untuk hasil tanpa mirror.
+
 Di desktop: tombol panah untuk menggeser, `+`/`-` untuk zoom, `[` `]` untuk rotasi, scroll untuk zoom, Shift+scroll untuk rotasi.
 
 ## Menjalankan secara lokal

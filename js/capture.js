@@ -1,9 +1,16 @@
 // Capture: copy the camera frame (never the overlay) to a canvas with the same
 // crop as the on-screen preview, then save via Web Share or download.
 
-import { coverCrop, mapCropToPhoto } from './geometry.js';
+import { coverCrop, mapCropToPhoto, viewRectToSource } from './geometry.js';
 
 const JPEG_QUALITY = 0.92;
+
+/** Output formats offered in Settings → Photo quality. */
+export const PHOTO_FORMATS = Object.freeze({
+  high: { type: 'image/jpeg', quality: 0.92, ext: 'jpg' },
+  max: { type: 'image/jpeg', quality: 1, ext: 'jpg' },
+  png: { type: 'image/png', quality: undefined, ext: 'png' },
+});
 const MAX_PIXELS = 16_000_000; // iOS Safari refuses canvases above ~16.7 MP
 const TAKE_PHOTO_TIMEOUT_MS = 3000;
 
@@ -47,17 +54,21 @@ async function takeStill(track, videoW, videoH) {
   return null;
 }
 
-async function renderCrop(source, { sx, sy, sw, sh }) {
+async function renderCrop(source, { sx, sy, sw, sh }, { mirror, format }) {
   const k = Math.min(1, Math.sqrt(MAX_PIXELS / (sw * sh)));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(sw * k));
   canvas.height = Math.max(1, Math.round(sh * k));
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.imageSmoothingQuality = 'high';
+  if (mirror) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
   // Nine-argument drawImage: crop exactly what object-fit: cover showed.
   ctx.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
   try {
-    return await canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY);
+    return await canvasToBlob(canvas, format.type, format.quality);
   } finally {
     canvas.width = 0; // release the bitmap memory early (matters on iOS)
     canvas.height = 0;
@@ -65,20 +76,27 @@ async function renderCrop(source, { sx, sy, sw, sh }) {
 }
 
 /**
- * @param {{ video: HTMLVideoElement, track: MediaStreamTrack|null, viewW: number, viewH: number }} p
- *   viewW/viewH: on-screen size of the <video> element (object-fit: cover).
- * @returns {Promise<Blob>} JPEG of exactly what was visible, without overlay.
+ * @param {object} p
+ * @param {HTMLVideoElement} p.video
+ * @param {MediaStreamTrack|null} p.track
+ * @param {number} p.viewW on-screen width of the <video> element (object-fit: cover)
+ * @param {number} p.viewH on-screen height of the <video> element
+ * @param {{x:number,y:number,w:number,h:number}|null} [p.rect] photo frame in view px; null = full view
+ * @param {boolean} [p.mirror] flip horizontally (front camera "as seen on screen")
+ * @param {keyof PHOTO_FORMATS} [p.format]
+ * @returns {Promise<Blob>} exactly what was visible in the frame, without overlay.
  */
-export async function captureFrame({ video, track, viewW, viewH }) {
+export async function captureFrame({ video, track, viewW, viewH, rect = null, mirror = false, format = 'high' }) {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
   if (!vw || !vh) throw new Error('Video not ready');
 
-  const crop = coverCrop(vw, vh, viewW, viewH);
+  const options = { mirror, format: PHOTO_FORMATS[format] ?? PHOTO_FORMATS.high };
+  const crop = rect ? viewRectToSource(vw, vh, viewW, viewH, rect) : coverCrop(vw, vh, viewW, viewH);
   const still = await takeStill(track, vw, vh);
   try {
-    if (still) return await renderCrop(still, mapCropToPhoto(crop, vw, vh, still.width, still.height));
-    return await renderCrop(video, crop);
+    if (still) return await renderCrop(still, mapCropToPhoto(crop, vw, vh, still.width, still.height), options);
+    return await renderCrop(video, crop, options);
   } finally {
     still?.close();
   }
@@ -86,10 +104,10 @@ export async function captureFrame({ video, track, viewW, viewH }) {
 
 const pad = (n) => String(n).padStart(2, '0');
 
-export function makeFileName(date = new Date()) {
+export function makeFileName(date = new Date(), ext = 'jpg') {
   const d = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
   const t = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
-  return `photo-tracer-${d}-${t}.jpg`;
+  return `photo-tracer-${d}-${t}.${ext}`;
 }
 
 export function canShareFile(file) {

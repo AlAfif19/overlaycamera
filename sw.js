@@ -1,7 +1,7 @@
 // Service worker: precache every static asset, serve cache-first (works offline).
 // Bump VERSION on every release so clients pick up the new files.
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = `photo-tracer-${VERSION}`;
 
 // Keep in sync with the files in the repo (tests/sw.test.mjs checks this).
@@ -20,6 +20,7 @@ const ASSETS = [
   'js/platform.js',
   'js/pwa.js',
   'js/sketch.js',
+  'js/sound.js',
   'js/storage.js',
   'js/wakelock.js',
   'icons/icon-192.png',

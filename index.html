@@ -34,6 +34,9 @@
       <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol>
     </svg>
 
     <main class="app">
@@ -41,7 +44,9 @@
       <div class="stage" id="stage">
         <video id="video" class="camera" playsinline muted autoplay disablepictureinpicture></video>
         <canvas id="overlay" class="overlay" hidden aria-hidden="true"></canvas>
+        <div id="frame" class="frame" hidden aria-hidden="true"></div>
         <div id="grid" class="grid" hidden aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div id="countdown" class="countdown" role="timer" aria-live="assertive" hidden></div>
         <div id="flash" class="flash" aria-hidden="true"></div>
       </div>
 
@@ -51,16 +56,27 @@
           <svg aria-hidden="true" focusable="false"><use href="#i-shield" /></svg>
         </a>
         <div class="topbar-group">
+          <button type="button" id="btn-timer" class="icon-btn" data-i18n-aria="top.timer">
+            <svg aria-hidden="true" focusable="false"><use href="#i-timer" /></svg>
+            <span id="timer-badge" class="badge" hidden></span>
+          </button>
           <button type="button" id="btn-torch" class="icon-btn" aria-pressed="false" data-i18n-aria="top.torch" hidden>
             <svg aria-hidden="true" focusable="false"><use href="#i-torch" /></svg>
           </button>
           <button type="button" id="btn-grid" class="icon-btn" aria-pressed="false" data-i18n-aria="top.grid">
             <svg aria-hidden="true" focusable="false"><use href="#i-grid" /></svg>
           </button>
+          <button type="button" id="btn-settings" class="icon-btn" aria-haspopup="dialog" data-i18n-aria="top.settings">
+            <svg aria-hidden="true" focusable="false"><use href="#i-settings" /></svg>
+          </button>
         </div>
       </header>
 
-      <section class="panel" data-i18n-aria="panel.label">
+      <section id="panel" class="panel" data-i18n-aria="panel.label">
+        <button type="button" id="btn-collapse" class="panel-handle" aria-expanded="true" aria-controls="panel-tools">
+          <svg aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
+        </button>
+        <div id="panel-tools" class="panel-tools">
         <fieldset id="ref-tools" class="ref-tools" disabled>
           <legend class="visually-hidden" data-i18n="ref.tools"></legend>
           <div class="slider-row">
@@ -94,6 +110,13 @@
           <label for="zoom" data-i18n="camera.zoom"></label>
           <input type="range" id="zoom" min="1" max="1" step="0.1" value="1" />
           <output id="zoom-value" for="zoom">1×</output>
+        </div>
+
+        <div id="ev-row" class="slider-row" hidden>
+          <label for="ev" data-i18n="camera.exposure"></label>
+          <input type="range" id="ev" min="0" max="0" step="0.1" value="0" />
+          <output id="ev-value" for="ev">0</output>
+        </div>
         </div>
 
         <div class="action-row">
@@ -165,6 +188,83 @@
         <button type="button" id="btn-download" class="btn btn--ghost" data-i18n="preview.download" hidden></button>
         <button type="button" id="btn-save" class="btn btn--primary"></button>
       </div>
+    </dialog>
+
+    <!-- Camera settings -->
+    <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+      <div class="sheet-header">
+        <h2 id="settings-title" data-i18n="settings.title"></h2>
+        <button type="button" id="btn-settings-close" class="icon-btn icon-btn--plain" data-i18n-aria="settings.close">
+          <svg aria-hidden="true" focusable="false"><use href="#i-close" /></svg>
+        </button>
+      </div>
+
+      <fieldset class="setting" data-setting="timer">
+        <legend data-i18n="settings.timer"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="timer" value="0" /><span data-i18n="settings.off"></span></label>
+          <label><input type="radio" name="timer" value="3" /><span>3 s</span></label>
+          <label><input type="radio" name="timer" value="5" /><span>5 s</span></label>
+          <label><input type="radio" name="timer" value="10" /><span>10 s</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="setting" data-setting="aspect">
+        <legend data-i18n="settings.aspect"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="aspect" value="full" /><span data-i18n="settings.aspectFull"></span></label>
+          <label><input type="radio" name="aspect" value="4:3" /><span>4:3</span></label>
+          <label><input type="radio" name="aspect" value="16:9" /><span>16:9</span></label>
+          <label><input type="radio" name="aspect" value="1:1" /><span>1:1</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="setting" data-setting="resolution">
+        <legend data-i18n="settings.resolution"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="resolution" value="hd" /><span>720p</span></label>
+          <label><input type="radio" name="resolution" value="fhd" /><span>1080p</span></label>
+          <label><input type="radio" name="resolution" value="uhd" /><span>4K</span></label>
+          <label><input type="radio" name="resolution" value="max" /><span data-i18n="settings.max"></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="setting" data-setting="fps">
+        <legend data-i18n="settings.fps"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="fps" value="30" /><span>30 fps</span></label>
+          <label><input type="radio" name="fps" value="60" /><span>60 fps</span></label>
+          <label><input type="radio" name="fps" value="max" /><span data-i18n="settings.max"></span></label>
+        </div>
+      </fieldset>
+      <p class="hint" data-i18n="settings.qualityHint"></p>
+      <p id="settings-active" class="hint hint--strong"></p>
+
+      <fieldset class="setting" data-setting="format">
+        <legend data-i18n="settings.format"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="format" value="high" /><span data-i18n="settings.formatHigh"></span></label>
+          <label><input type="radio" name="format" value="max" /><span data-i18n="settings.formatMax"></span></label>
+          <label><input type="radio" name="format" value="png" /><span>PNG</span></label>
+        </div>
+        <p class="hint" data-i18n="settings.formatHint"></p>
+      </fieldset>
+
+      <label class="switch-row">
+        <span>
+          <span data-i18n="settings.mirror"></span>
+          <small data-i18n="settings.mirrorHint"></small>
+        </span>
+        <input type="checkbox" role="switch" id="set-mirror" />
+      </label>
+      <label class="switch-row">
+        <span data-i18n="settings.sound"></span>
+        <input type="checkbox" role="switch" id="set-sound" />
+      </label>
+      <label class="switch-row">
+        <span data-i18n="top.grid"></span>
+        <input type="checkbox" role="switch" id="set-grid" />
+      </label>
     </dialog>
 
     <div id="update-banner" class="banner" role="status" hidden>

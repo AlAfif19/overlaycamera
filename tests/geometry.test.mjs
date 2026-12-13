@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { containRect, coverCrop, mapCropToPhoto, pinch, zoomAt } from '../js/geometry.js';
+import {
+  aspectFrame,
+  containRect,
+  coverCrop,
+  mapCropToPhoto,
+  pinch,
+  viewRectToSource,
+  zoomAt,
+} from '../js/geometry.js';
 
 const close = (actual, expected, eps = 1e-6) =>
   assert.ok(Math.abs(actual - expected) <= eps, `expected ${expected}, got ${actual}`);
@@ -94,4 +102,43 @@ test('zoomAt: the point under the cursor stays fixed', () => {
   close(r.x - p.x, 2 * (s.x - p.x));
   close(r.y - p.y, 2 * (s.y - p.y));
   close(r.rotation, 0.3);
+});
+
+test('viewRectToSource: the full view equals coverCrop', () => {
+  const full = viewRectToSource(1920, 1080, 390, 844, { x: 0, y: 0, w: 390, h: 844 });
+  const cover = coverCrop(1920, 1080, 390, 844);
+  for (const k of ['sx', 'sy', 'sw', 'sh']) close(full[k], cover[k]);
+});
+
+test('viewRectToSource: a sub-rect keeps its aspect ratio and position', () => {
+  // Portrait video 1080×1920 in a 390×844 view; frame 390×520 starting at y=100.
+  const r = viewRectToSource(1080, 1920, 390, 844, { x: 0, y: 100, w: 390, h: 520 });
+  close(r.sw / r.sh, 390 / 520);
+  const scale = 1920 / 844;
+  close(r.sy, 100 * scale);
+});
+
+test('aspectFrame: full screen returns null', () => {
+  assert.equal(aspectFrame('full', 390, 844), null);
+});
+
+test('aspectFrame: 4:3 on a portrait view is a 3:4 frame', () => {
+  const f = aspectFrame('4:3', 390, 844);
+  close(f.w, 390);
+  close(f.h, 520);
+  close(f.y, (844 - 520) / 2);
+});
+
+test('aspectFrame: centred in the free area above the controls when it fits', () => {
+  const f = aspectFrame('1:1', 390, 844, { x: 0, y: 0, w: 390, h: 600 });
+  close(f.w, 390);
+  close(f.y, (600 - 390) / 2);
+  // Too tall for the free area → centred in the whole view instead.
+  const g = aspectFrame('16:9', 390, 844, { x: 0, y: 0, w: 390, h: 600 });
+  close(g.y, (844 - g.h) / 2);
+});
+
+test('aspectFrame: landscape view uses a landscape frame', () => {
+  const f = aspectFrame('16:9', 844, 390);
+  close(f.w / f.h, 16 / 9);
 });

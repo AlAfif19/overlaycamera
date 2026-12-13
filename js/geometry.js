@@ -21,6 +21,46 @@ export function coverCrop(srcW, srcH, viewW, viewH) {
   return { sx: (srcW - sw) / 2, sy: (srcH - sh) / 2, sw, sh };
 }
 
+/**
+ * Source-pixel rect behind a rect of the on-screen view ({x, y, w, h} in view
+ * px) when the source is shown with `object-fit: cover`. Used for photo
+ * aspect-ratio frames (4:3, 1:1, …) drawn over the preview.
+ */
+export function viewRectToSource(srcW, srcH, viewW, viewH, rect) {
+  assertPositive(srcW, srcH, viewW, viewH, rect.w, rect.h);
+  const scale = Math.max(viewW / srcW, viewH / srcH);
+  const offsetX = (viewW - srcW * scale) / 2; // ≤ 0: part of the source is off-screen
+  const offsetY = (viewH - srcH * scale) / 2;
+  const sx = clamp((rect.x - offsetX) / scale, 0, srcW);
+  const sy = clamp((rect.y - offsetY) / scale, 0, srcH);
+  const sw = Math.min(rect.w / scale, srcW - sx);
+  const sh = Math.min(rect.h / scale, srcH - sy);
+  return { sx, sy, sw, sh };
+}
+
+/**
+ * Photo frame for an aspect option such as "4:3" inside a view. The ratio is
+ * long:short and follows the view orientation (portrait view → 3:4 frame).
+ * The frame is centred in `area` (the part not covered by controls) when it
+ * fits there, otherwise in the whole view. Returns null for full screen.
+ */
+export function aspectFrame(aspect, viewW, viewH, area = { x: 0, y: 0, w: viewW, h: viewH }) {
+  const match = /^(\d+):(\d+)$/.exec(aspect ?? '');
+  if (!match) return null;
+  const long = Math.max(Number(match[1]), Number(match[2]));
+  const short = Math.min(Number(match[1]), Number(match[2]));
+  const portrait = viewH >= viewW;
+  const r = containRect(portrait ? short : long, portrait ? long : short, viewW, viewH);
+  const fitsArea = r.w <= area.w + 0.5 && r.h <= area.h + 0.5;
+  const box = fitsArea ? area : { x: 0, y: 0, w: viewW, h: viewH };
+  return {
+    x: box.x + (box.w - r.w) / 2,
+    y: box.y + (box.h - r.h) / 2,
+    w: r.w,
+    h: r.h,
+  };
+}
+
 /** Largest centred rect with the aspect ratio of w×h that fits inside boxW×boxH. */
 export function containRect(w, h, boxW, boxH) {
   assertPositive(w, h, boxW, boxH);
