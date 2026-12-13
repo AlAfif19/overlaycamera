@@ -1,0 +1,6 @@
+# Only the static app is deployed.
+scripts/
+tests/
+*.md
+package.json
+.gitignore

@@ -1,0 +1,15 @@
+{
+  "name": "photo-tracer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA kamera overlay: tiru pose, angle, dan komposisi foto referensi.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test",
+    "icons": "node scripts/gen-icons.mjs"
+  }
+}

@@ -1,0 +1,96 @@
+# Photo Tracer
+
+PWA gratis yang menumpuk foto referensi transparan di atas live kamera HP, agar pose, angle, dan komposisinya bisa ditiru dengan tepat. Semuanya berjalan di browser: tanpa backend, tanpa upload, biaya Rp0.
+
+## Fitur
+
+| ID | Fitur | Status |
+| --- | --- | --- |
+| F1–F7 (MVP) | Kamera live, pilih referensi, opacity, geser/pinch/rotasi, jepret sesuai framing layar, simpan/bagikan, PWA + offline | ✅ |
+| F8–F12 (v1.1) | Ganti kamera depan/belakang, mode sketsa + invert, grid rule of thirds, kunci overlay, flip | ✅ |
+| F13–F15 (nanti) | Ingat sesi terakhir (IndexedDB), layar tetap menyala (Wake Lock), zoom kamera & senter | ✅ (otomatis disembunyikan jika HP tidak mendukung) |
+
+Di desktop: tombol panah untuk menggeser, `+`/`-` untuk zoom, `[` `]` untuk rotasi, scroll untuk zoom, Shift+scroll untuk rotasi.
+
+## Menjalankan secara lokal
+
+Butuh Node.js 20+. Tidak ada dependency yang perlu di-install.
+
+```bash
+npm run dev     # http://127.0.0.1:5173, memakai header yang sama dengan vercel.json
+npm test        # unit test (geometri crop/gestur, sketsa, aset offline, i18n, header)
+npm run icons   # buat ulang icons/*.png
+```
+
+Kamera hanya jalan lewat HTTPS atau `localhost`. Untuk uji di HP:
+
+- **Android:** sambungkan USB, buka `chrome://inspect` → *Port forwarding* `5173 → localhost:5173`, lalu buka `http://localhost:5173` di HP.
+- **iPhone / semua HP:** push ke branch lain, lalu pakai *preview URL* HTTPS dari Vercel.
+
+## Deploy ke Vercel
+
+1. Login ke [vercel.com](https://vercel.com) memakai akun GitHub.
+2. **Add New… → Project**, pilih repo `overlaycamera`, lalu **Import**.
+3. *Framework Preset*: **Other**. Kosongkan *Build Command* dan *Output Directory* (situs statis dari root).
+4. Klik **Deploy**. Aplikasi bisa langsung diakses di `https://<nama-proyek>.vercel.app`.
+5. Setiap push ke `main` otomatis masuk production, dan branch lain mendapat preview URL sendiri.
+
+`vercel.json` mengatur CSP ketat, `Permissions-Policy: camera=(self)`, dan `no-cache` untuk `sw.js`. `.vercelignore` mencegah `scripts/`, `tests/`, dan file dev lain ikut ter-deploy.
+
+### Merilis versi baru
+
+Naikkan `VERSION` di [sw.js](sw.js) setiap rilis. Jika tidak, HP yang sudah pernah membuka aplikasi akan tetap memakai file lama dari cache. Pengguna akan melihat banner “Versi baru tersedia”.
+
+Jika menambah file JS/CSS/ikon, tambahkan juga ke `ASSETS` di `sw.js`. `npm test` akan gagal kalau ada yang terlewat.
+
+## Struktur
+
+```
+index.html            layar utama (3 layer: kamera, overlay, kontrol)
+privacy.html          kebijakan privasi
+manifest.webmanifest  PWA manifest
+sw.js                 service worker (precache, cache-first)
+vercel.json           header keamanan
+css/style.css
+js/
+  main.js       inisialisasi dan event UI
+  camera.js     getUserMedia, switch kamera, zoom/torch
+  overlay.js    opacity, geser/zoom/rotasi, kunci, flip, sketsa
+  capture.js    crop sesuai layar, ImageCapture, share/unduh
+  sketch.js     deteksi tepi Sobel + invert
+  storage.js    IndexedDB untuk sesi terakhir
+  geometry.js   matematika crop & gestur (pure, dites)
+  i18n.js       semua teks UI (tambah bahasa di sini)
+  pwa.js        registrasi SW + banner update
+  platform.js   deteksi iOS/Android/standalone
+  wakelock.js   Screen Wake Lock
+icons/          dibuat oleh scripts/gen-icons.mjs
+scripts/        dev server & generator ikon (tidak di-deploy)
+tests/          node:test (tidak di-deploy)
+```
+
+## Keputusan untuk pertanyaan terbuka PRD
+
+| Pertanyaan | Keputusan sementara | Cara mengubah |
+| --- | --- | --- |
+| HTML murni atau Vite + TS? | HTML/JS murni (ES modules), tanpa build | — |
+| Analytics? | Tidak ada sama sekali | Jika perlu, Vercel Web Analytics tanpa cookie (CSP `connect-src` perlu disesuaikan) |
+| Format foto | JPEG kualitas 0.92 | `JPEG_QUALITY` di `js/capture.js` |
+| Bahasa | Indonesia; teks dipisah di `js/i18n.js` | Tambahkan blok `en` di `STRINGS` |
+| Nama/subdomain | “Photo Tracer” | `manifest.webmanifest`, `<title>` |
+
+## Checklist uji perangkat (kriteria penerimaan MVP)
+
+Uji di minimal satu HP Android dan satu iPhone fisik:
+
+- [ ] Link HTTPS dibuka, izin kamera diminta, dan kamera belakang tampil fullscreen
+- [ ] Izin ditolak memunculkan pesan dan langkah mengaktifkan, bukan layar hitam
+- [ ] Foto galeri tampil sebagai overlay, dan slider mengubah opacity secara real-time
+- [ ] Overlay bisa digeser, di-zoom, diputar, dan di-reset
+- [ ] Hasil jepretan tanpa overlay, dengan framing sama seperti di layar
+- [ ] iPhone: tersimpan ke Photos lewat “Simpan / Bagikan” → “Simpan Gambar”
+- [ ] Android: tersimpan ke galeri (share) atau folder Download (“Unduh”)
+- [ ] Bisa di-install ke home screen dan tetap terbuka saat mode pesawat
+- [ ] Tab Network di DevTools: tidak ada request yang membawa foto
+- [ ] iOS: kamera juga menyala dalam mode standalone (setelah di-install)
+- [ ] Android (Chrome): hasil `ImageCapture.takePhoto()` framing-nya sama dengan preview. Jika ada HP yang meleset, matikan dengan mengembalikan `null` di awal `takeStill()` (`js/capture.js`)
