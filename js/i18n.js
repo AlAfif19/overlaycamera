@@ -18,6 +18,7 @@ export const STRINGS = {
     'top.grid': 'Grid rule of thirds',
     'top.torch': 'Senter',
     'top.timer': 'Timer',
+    'top.auto': 'Jepret otomatis',
     'top.settings': 'Pengaturan kamera',
 
     'panel.label': 'Kontrol kamera',
@@ -45,6 +46,17 @@ export const STRINGS = {
     'camera.torchFailed': 'Senter tidak bisa dinyalakan',
     'camera.exposure': 'Eksposur',
 
+    'auto.on': 'Jepret otomatis aktif. Samakan kamera dengan referensi.',
+    'auto.off': 'Jepret otomatis mati',
+    'auto.unsupported': 'Jepret otomatis tidak didukung di browser ini',
+    'auto.noref': 'Pilih referensi dulu',
+    'auto.small': 'Perbesar referensi di layar',
+    'auto.dark': 'Terlalu gelap, tambah cahaya',
+    'auto.bright': 'Terlalu terang, kurangi cahaya',
+    'auto.moving': 'Tahan HP agar stabil · {p}%',
+    'auto.low': 'Samakan dengan referensi · {p}%',
+    'auto.hold': 'Pas! Tahan… {p}%',
+
     'timer.off': 'Timer mati',
     'timer.set': 'Timer {s} detik',
     'timer.cancel': 'Batalkan timer',
@@ -53,6 +65,12 @@ export const STRINGS = {
     'settings.close': 'Tutup pengaturan',
     'settings.timer': 'Timer',
     'settings.off': 'Mati',
+    'settings.auto': 'Sensitivitas jepret otomatis',
+    'settings.autoLoose': 'Longgar',
+    'settings.autoNormal': 'Normal',
+    'settings.autoStrict': 'Ketat',
+    'settings.autoHint':
+      'Foto diambil otomatis saat kamera cocok dengan referensi, cahaya cukup, dan HP stabil. Ketat = posisi harus lebih presisi.',
     'settings.aspect': 'Rasio foto',
     'settings.aspectFull': 'Penuh',
     'settings.resolution': 'Resolusi kamera',

@@ -12,6 +12,8 @@ import {
   shareFile,
 } from './capture.js';
 import { aspectFrame } from './geometry.js';
+import { createAutoShot } from './autoshot.js';
+import { AUTO_SENSITIVITY } from './vision.js';
 import * as storage from './storage.js';
 import { createWakeLock } from './wakelock.js';
 import { createSound } from './sound.js';
@@ -29,6 +31,9 @@ const els = {
   countdown: $('countdown'),
   flash: $('flash'),
   topbar: document.querySelector('.topbar'),
+  btnAuto: $('btn-auto'),
+  autoStatus: $('auto-status'),
+  autoText: $('auto-text'),
   btnTimer: $('btn-timer'),
   timerBadge: $('timer-badge'),
   btnTorch: $('btn-torch'),
@@ -146,6 +151,8 @@ const DEFAULT_PREFS = {
   facing: 'environment',
   grid: false,
   timer: 0,
+  autoShot: false,
+  autoSensitivity: 'normal',
   aspect: 'full',
   resolution: 'max',
   fps: '30',
@@ -166,12 +173,13 @@ function loadPrefs() {
   const oneOf = (key, allowed) => {
     if (allowed.includes(saved[key])) p[key] = saved[key];
   };
-  for (const key of ['onboarded', 'grid', 'mirrorFront', 'sound', 'panelCollapsed']) {
+  for (const key of ['onboarded', 'grid', 'mirrorFront', 'sound', 'panelCollapsed', 'autoShot']) {
     if (typeof saved[key] === 'boolean') p[key] = saved[key];
   }
   oneOf('facing', ['environment', 'user']);
   oneOf('timer', TIMER_STEPS);
   oneOf('aspect', ASPECTS);
+  oneOf('autoSensitivity', Object.keys(AUTO_SENSITIVITY));
   oneOf('resolution', Object.keys(RESOLUTIONS));
   oneOf('fps', FRAME_RATES);
   oneOf('format', Object.keys(PHOTO_FORMATS));
@@ -391,6 +399,47 @@ async function restoreSession() {
   }
 }
 
+// --- Auto-capture ------------------------------------------------------------------
+
+const autoShot = createAutoShot({
+  video: els.video,
+  stage: els.stage,
+  overlay,
+  getFrame: currentFrame,
+  isMirrored: () => Boolean(cameraInfo?.mirrored),
+  canRun: () =>
+    camera.isActive() &&
+    !document.hidden &&
+    !capturing &&
+    !countdownTimer &&
+    !els.preview.open &&
+    !els.settings.open &&
+    Object.values(screens).every((el) => el.hidden),
+  onStatus: renderAutoStatus,
+  onFire: () => takePhoto(),
+});
+
+function renderAutoStatus(state) {
+  els.btnShutter.style.setProperty('--match', state ? state.score.toFixed(3) : '0');
+  els.btnShutter.classList.toggle('is-ready', state?.reason === 'ok');
+  els.autoStatus.hidden = !state;
+  if (!state) return;
+  const p = Math.round(state.score * 100);
+  const key = state.reason === 'ok' ? 'auto.hold' : `auto.${state.reason}`;
+  els.autoText.textContent = t(key, { p });
+  els.autoStatus.dataset.state = state.reason;
+  els.autoStatus.style.setProperty('--progress', state.progress.toFixed(3));
+}
+
+function setAutoShot(on, announce = false) {
+  prefs.autoShot = on;
+  savePrefs();
+  setPressed(els.btnAuto, on);
+  els.btnShutter.classList.toggle('is-auto', on);
+  autoShot.setEnabled(on);
+  if (announce) toast(on ? t('auto.on') : t('auto.off'));
+}
+
 // --- UI preferences: grid, timer, panel ------------------------------------------------
 
 function setGrid(on) {
@@ -525,6 +574,7 @@ function closePreview() {
 }
 
 els.preview.addEventListener('close', () => {
+  if (prefs.autoShot) autoShot.resume();
   if (shot) URL.revokeObjectURL(shot.url);
   shot = null;
   els.previewImg.removeAttribute('src');
@@ -575,6 +625,7 @@ function applySetting(key, raw) {
   prefs[key] = value;
   savePrefs();
   if (key === 'timer') updateTimerUi();
+  if (key === 'autoSensitivity') autoShot.setSensitivity(value);
   if (key === 'aspect') layoutFrame();
   if ((key === 'resolution' || key === 'fps') && cameraWanted) startCamera();
 }
@@ -636,6 +687,7 @@ function bindUi() {
   });
 
   // Top bar
+  els.btnAuto.addEventListener('click', () => setAutoShot(!prefs.autoShot, true));
   els.btnGrid.addEventListener('click', () => setGrid(!prefs.grid));
   els.btnTimer.addEventListener('click', () => {
     const next = TIMER_STEPS[(TIMER_STEPS.indexOf(prefs.timer) + 1) % TIMER_STEPS.length];
@@ -783,6 +835,8 @@ async function init() {
   setGrid(prefs.grid);
   updateTimerUi();
   setCollapsed(prefs.panelCollapsed);
+  autoShot.setSensitivity(prefs.autoSensitivity);
+  setAutoShot(prefs.autoShot);
   syncRefUi();
   restoreSession();
 

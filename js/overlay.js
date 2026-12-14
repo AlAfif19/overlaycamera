@@ -225,11 +225,31 @@ export function createOverlay({ stage, canvas, onChange = () => {} }) {
     onChange();
   }
 
+  /**
+   * Draws the original reference (never the sketch) into ctx with exactly its
+   * on-screen placement, scaled by k (analysis px per screen px). Used by
+   * auto-capture to compare it with the camera. Returns false if there is none.
+   */
+  function drawReference(ctx, k) {
+    if (!source) return false;
+    const { width, height } = stageRect();
+    if (!width || !height) return false;
+    const fit = containRect(source.width, source.height, width, height);
+    ctx.save();
+    ctx.translate((width / 2 + state.x) * k, (height / 2 + state.y) * k);
+    ctx.rotate(state.rotation);
+    ctx.scale(state.scale * k * (state.flip ? -1 : 1), state.scale * k);
+    ctx.drawImage(source, -fit.w / 2, -fit.h / 2, fit.w, fit.h);
+    ctx.restore();
+    return true;
+  }
+
   return {
     setImage,
     clear,
     layout,
     getState,
+    drawReference,
     hasImage: () => source !== null,
     setOpacity(value) {
       state.opacity = clamp(value, 0, 1);

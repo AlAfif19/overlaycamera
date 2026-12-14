@@ -13,11 +13,36 @@ PWA gratis yang menumpuk foto referensi transparan di atas live kamera HP, agar 
 Tambahan di luar PRD:
 
 - **Pengaturan kamera** (ikon slider di kanan atas): timer 3/5/10 detik, rasio foto (penuh, 4:3, 16:9, 1:1), resolusi (720p/1080p/4K/Maks), frame rate (30/60/Maks), kualitas foto (JPEG 92%, JPEG 100%, PNG), mirror hasil kamera depan, suara jepret, dan grid. Resolusi dan FPS yang benar-benar aktif ditampilkan di sana.
+- **Jepret otomatis** (ikon target di kanan atas): foto diambil sendiri saat kamera sudah sesuai dengan referensi. Pill di atas panel dan cincin di shutter menunjukkan persentase kecocokan. Sensitivitas Longgar/Normal/Ketat diatur di Pengaturan. Cara kerjanya dijelaskan di bagian [Jepret otomatis](#jepret-otomatis).
 - **Eksposur (EV)** muncul di panel jika HP mendukung (umumnya Chrome Android).
 - **Panel kontrol bisa ditutup/dibuka** lewat tombol panah di atas panel.
 - Kamera depan: secara default hasil foto **sama seperti di layar** (ter-mirror). Matikan “Mirror hasil kamera depan” untuk hasil tanpa mirror.
 
 Di desktop: tombol panah untuk menggeser, `+`/`-` untuk zoom, `[` `]` untuk rotasi, scroll untuk zoom, Shift+scroll untuk rotasi.
+
+## Jepret otomatis
+
+Analisis berjalan sekitar 8–10 kali per detik di Web Worker ([js/vision.js](js/vision.js)), pada salinan kecil (sisi pendek 128 px) dari tampilan kamera dan referensi yang digambar persis sesuai posisi, zoom, rotasi, dan flip-nya di layar:
+
+1. **Noise**: tingkat noise kamera diukur (metode Immerkær), lalu dihaluskan dengan Gaussian blur 1–3 kali sesuai tingkat noise. Referensi diberi penghalusan yang sama agar skala tepinya setara.
+2. **Cahaya**: normalisasi kontras lokal (rata-rata nol, varians satu per jendela 13×13 px), sehingga terang/gelap, eksposur, dan gradien bayangan tidak memengaruhi hasil.
+3. **Tepi**: Sobel, lalu Canny (non-maximum suppression dan hysteresis dengan ambang adaptif).
+4. **Skor kecocokan** (masing-masing dikoreksi terhadap kecocokan kebetulan):
+   - kecocokan tepi dengan *chamfer distance* (toleran terhadap selisih beberapa piksel), F1 dari presisi dan recall;
+   - koherensi arah gradien (tidak terpengaruh polaritas terang/gelap);
+   - korelasi silang ternormalisasi (NCC) dari luminans yang sudah dinormalisasi.
+5. **Syarat jepret**: skor (dihaluskan) ≥ ambang sensitivitas, cahaya tidak terlalu gelap atau terang, dan HP stabil. Gerakan diukur sebagai perkiraan pergeseran dalam piksel antar-analisis. Semua syarat harus terpenuhi terus-menerus selama 0,7 detik.
+
+Kalibrasi pada scene sintetis (lihat [tests/vision.test.mjs](tests/vision.test.mjs)):
+
+| Kondisi | Skor |
+| --- | --- |
+| Cocok, dengan cahaya, gamma, dan noise berbeda, gelap, atau bergradien | 0,84–0,99 |
+| Meleset 2 px (analisis) | 0,69–0,85 |
+| Meleset 6 px | ≤ 0,58 |
+| Scene berbeda atau dinding polos | ≤ 0,05 |
+
+Ambang: Longgar 0,55 · Normal 0,68 · Ketat 0,80.
 
 ## Menjalankan secara lokal
 

@@ -37,6 +37,7 @@
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></symbol>
       <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></symbol>
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol>
+      <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></symbol>
     </svg>
 
     <main class="app">
@@ -56,6 +57,9 @@
           <svg aria-hidden="true" focusable="false"><use href="#i-shield" /></svg>
         </a>
         <div class="topbar-group">
+          <button type="button" id="btn-auto" class="icon-btn" aria-pressed="false" data-i18n-aria="top.auto">
+            <svg aria-hidden="true" focusable="false"><use href="#i-auto" /></svg>
+          </button>
           <button type="button" id="btn-timer" class="icon-btn" data-i18n-aria="top.timer">
             <svg aria-hidden="true" focusable="false"><use href="#i-timer" /></svg>
             <span id="timer-badge" class="badge" hidden></span>
@@ -73,6 +77,10 @@
       </header>
 
       <section id="panel" class="panel" data-i18n-aria="panel.label">
+        <div id="auto-status" class="auto-status" hidden>
+          <span class="auto-dot" aria-hidden="true"></span>
+          <span id="auto-text"></span>
+        </div>
         <button type="button" id="btn-collapse" class="panel-handle" aria-expanded="true" aria-controls="panel-tools">
           <svg aria-hidden="true" focusable="false"><use href="#i-chevron" /></svg>
         </button>
@@ -207,6 +215,16 @@
           <label><input type="radio" name="timer" value="5" /><span>5 s</span></label>
           <label><input type="radio" name="timer" value="10" /><span>10 s</span></label>
         </div>
+      </fieldset>
+
+      <fieldset class="setting" data-setting="autoSensitivity">
+        <legend data-i18n="settings.auto"></legend>
+        <div class="segmented">
+          <label><input type="radio" name="autoSensitivity" value="loose" /><span data-i18n="settings.autoLoose"></span></label>
+          <label><input type="radio" name="autoSensitivity" value="normal" /><span data-i18n="settings.autoNormal"></span></label>
+          <label><input type="radio" name="autoSensitivity" value="strict" /><span data-i18n="settings.autoStrict"></span></label>
+        </div>
+        <p class="hint" data-i18n="settings.autoHint"></p>
       </fieldset>
 
       <fieldset class="setting" data-setting="aspect">
